@@ -1,0 +1,17 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["jobId", "status", "at", "title", "company", "url", "deadline"],
+    "properties": {
+      "jobId": { "type": "string" },
+      "status": { "enum": ["planned", "applied", "passed", "interview", "offer", "rejected"] },
+      "at": { "type": "string", "format": "date-time" },
+      "title": { "type": "string" },
+      "company": { "type": "string" },
+      "url": { "type": "string" },
+      "deadline": { "type": ["string", "null"], "format": "date" }
+    }
+  }
+}

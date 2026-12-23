@@ -1,0 +1,126 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "source",
+      "title",
+      "company",
+      "location",
+      "experience",
+      "jobNames",
+      "keywords",
+      "deadline",
+      "url",
+      "collectedAt",
+      "body",
+      "image",
+      "requirement",
+      "matchedIn"
+    ],
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^(saramin|wanted|jobkorea|inthiswork):.+$"
+      },
+      "source": {
+        "enum": [
+          "saramin",
+          "wanted",
+          "jobkorea",
+          "inthiswork"
+        ]
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1
+      },
+      "company": {
+        "type": "string",
+        "minLength": 1
+      },
+      "location": {
+        "type": "string"
+      },
+      "experience": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "min",
+          "max"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "any",
+              "new",
+              "career",
+              "both"
+            ]
+          },
+          "min": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "jobNames": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "keywords": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "deadline": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date"
+      },
+      "url": {
+        "type": "string",
+        "format": "uri"
+      },
+      "collectedAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "body": {
+        "enum": [
+          "text",
+          "image",
+          "unreadable"
+        ]
+      },
+      "image": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "requirement": {
+        "type": "string",
+        "maxLength": 300
+      },
+      "matchedIn": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

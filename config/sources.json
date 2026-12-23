@@ -1,0 +1,8 @@
+{
+  "delayMs": 3000,
+  "maxNewPerSite": 150,
+  "wanted": { "lists": ["518/669", "518/873", "518/872"] },
+  "saramin": { "categories": ["92", "84"] },
+  "jobkorea": { "searches": ["프론트엔드", "React", "풀스택", "Node.js"] },
+  "inthiswork": { "categories": [191700167, 191700168], "tag": 191700187, "perPage": 50 }
+}

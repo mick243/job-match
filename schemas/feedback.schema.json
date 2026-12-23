@@ -1,0 +1,13 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["jobId", "verdict", "at"],
+    "properties": {
+      "jobId": { "type": "string" },
+      "verdict": { "enum": ["fit", "nofit"] },
+      "at": { "type": "string", "format": "date-time" }
+    }
+  }
+}
