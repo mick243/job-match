@@ -2,7 +2,15 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "public",
   "functions": {
-    "api/index.js": { "includeFiles": "{src,config,schemas}/**" }
+    "api/index.js": {
+      "includeFiles": "{dist,config,schemas}/**"
+    }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ],
+  "buildCommand": "npm run build"
 }
