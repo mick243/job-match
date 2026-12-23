@@ -1,4 +1,4 @@
-// Vercel 함수. 컴파일하지 않고 Node 24 가 src 의 TypeScript 를 바로 읽는다.
-import { createDeployed } from "../src/server.ts";
+// Vercel 함수. 빌드(npm run build)가 만든 dist 의 JavaScript 를 쓴다.
+import { createDeployed } from "../dist/server.js";
 
 export default createDeployed();
