@@ -1,0 +1,54 @@
+[
+  {
+    "id": "saramin:10000001",
+    "source": "saramin",
+    "title": "주니어 백엔드 개발자 (Node.js)",
+    "company": "예시 회사 A",
+    "location": "서울 > 마포구",
+    "experience": {
+      "type": "new",
+      "min": 0,
+      "max": 0
+    },
+    "jobNames": [
+      "백엔드/서버개발"
+    ],
+    "keywords": [
+      "Node.js",
+      "TypeScript"
+    ],
+    "deadline": "2027-01-15",
+    "url": "https://example.com/job/10000001",
+    "collectedAt": "2026-12-23T08:00:00+09:00",
+    "body": "text",
+    "image": null,
+    "requirement": "",
+    "matchedIn": []
+  },
+  {
+    "id": "saramin:10000002",
+    "source": "saramin",
+    "title": "백엔드 개발자 5년 이상",
+    "company": "예시 회사 B",
+    "location": "부산 > 해운대구",
+    "experience": {
+      "type": "career",
+      "min": 5,
+      "max": 0
+    },
+    "jobNames": [
+      "백엔드/서버개발"
+    ],
+    "keywords": [
+      "Java",
+      "Spring"
+    ],
+    "deadline": "2027-01-15",
+    "url": "https://example.com/job/10000002",
+    "collectedAt": "2026-12-23T08:00:00+09:00",
+    "body": "text",
+    "image": null,
+    "requirement": "",
+    "matchedIn": []
+  }
+]

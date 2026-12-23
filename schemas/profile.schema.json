@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "roles",
+    "skills",
+    "locations",
+    "careerYears",
+    "minYearsBelow",
+    "excludeKeywords"
+  ],
+  "properties": {
+    "roles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "skills": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "careerYears": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "excludeKeywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "minYearsBelow": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

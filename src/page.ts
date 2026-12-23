@@ -1,0 +1,232 @@
+import { STATUSES, type Application, type Status } from "./applications.ts";
+import type { Feedback } from "./feedback.ts";
+import { excludeReason, matchJobs, skillGap } from "./judge.ts";
+import { kstDate, mentions } from "./text.ts";
+import type { Job, Match, Profile } from "./types.ts";
+
+export const TABS = ["fit", "image", "check", "saved", "applications", "skills", "excluded"] as const;
+export type Tab = (typeof TABS)[number];
+
+export interface View {
+  tab: Tab;
+  q: string;
+  source: string;
+  newbie: boolean;
+  sort: "match" | "deadline" | "new";
+}
+
+/** 주소의 값을 믿지 않고 정해진 값만 받는다. */
+export function toView(params: URLSearchParams): View {
+  const sort = params.get("sort");
+  return {
+    tab: TABS.find((tab) => tab === params.get("tab")) ?? "fit",
+    q: (params.get("q") ?? "").slice(0, 50).trim(),
+    source: Object.hasOwn(SOURCES, params.get("source") ?? "") ? params.get("source")! : "",
+    newbie: params.get("newbie") === "1",
+    sort: sort === "deadline" || sort === "new" ? sort : "match",
+  };
+}
+
+export function viewQuery(view: View): string {
+  const params = new URLSearchParams({ tab: view.tab });
+  if (view.q) params.set("q", view.q);
+  if (view.source) params.set("source", view.source);
+  if (view.newbie) params.set("newbie", "1");
+  if (view.sort !== "match") params.set("sort", view.sort);
+  return `?${params}`;
+}
+
+const TAB_NAMES: Record<Tab, string> = {
+  fit: "맞는 포지션", image: "본문이 이미지", check: "본문 확인 필요", saved: "저장", applications: "지원 관리", skills: "부족한 기술", excluded: "제외",
+};
+const HEADINGS: Record<Tab, string> = {
+  fit: "내 이력과 맞는 포지션", image: "본문이 이미지인 포지션", check: "직접 확인이 필요한 포지션",
+  saved: "저장한 포지션", applications: "지원 현황", skills: "공고가 자주 찾는데 내 목록에 없는 기술", excluded: "제외한 포지션",
+};
+const SOURCES: Record<Job["source"], string> = { saramin: "사람인", wanted: "원티드", jobkorea: "잡코리아", inthiswork: "인디스워크" };
+
+const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escape = (text: string) => text.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
+const link = (url: string) => (/^https?:\/\//i.test(url) ? escape(url) : "#");
+
+const STYLE = `
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #171719; font: 15px/1.5 Pretendard, "Segoe UI", "Malgun Gothic", sans-serif; }
+a { color: inherit; text-decoration: none; }
+header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #e8e8ea; }
+nav, main { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+nav { display: flex; align-items: center; gap: 24px; height: 64px; overflow-x: auto; white-space: nowrap; }
+.brand { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
+.brand b { color: #3366ff; }
+nav a.tab { font-weight: 600; color: #6b6d72; padding: 20px 0; border-bottom: 2px solid transparent; }
+nav a.tab[aria-current] { color: #171719; border-color: #171719; }
+nav a.tab span { color: #3366ff; margin-left: 4px; }
+h1 { font-size: 24px; margin: 40px 0 4px; letter-spacing: -.5px; }
+.sub { color: #86888e; margin: 0 0 20px; }
+.search { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; align-items: center; }
+input[type=search], select { font: inherit; font-size: 14px; border: 1px solid #dcdde0; border-radius: 8px; padding: 7px 10px; background: #fff; max-width: 100%; }
+input[type=search] { flex: 1 1 220px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 36px 20px; padding-bottom: 64px; align-items: start; }
+.thumb { position: relative; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; background: #f2f3f5; }
+.thumb > a { display: grid; place-items: center; width: 100%; height: 100%; }
+.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.letter { display: grid; place-items: center; width: 100%; height: 100%; font-size: 26px; font-weight: 800; color: #4a5a85; padding: 16px; text-align: center; background: linear-gradient(135deg, #e9efff, #f6f0ff); }
+.badge { position: absolute; left: 12px; top: 12px; background: rgba(0,0,0,.62); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 6px; }
+.thumb form { position: absolute; right: 8px; top: 8px; display: flex; gap: 6px; }
+button { font: 600 12px/1 inherit; border: 0; border-radius: 999px; padding: 7px 11px; background: rgba(255,255,255,.92); color: #333; cursor: pointer; }
+button[aria-pressed="true"] { background: #3366ff; color: #fff; }
+.search button, .apply button { background: #171719; color: #fff; border-radius: 8px; padding: 9px 14px; }
+h2 { font-size: 16px; margin: 12px 0 2px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.company { color: #55575c; }
+.meta { color: #98999e; font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font-size: 12px; font-weight: 600; background: #eef3ff; color: #2b55c9; border-radius: 6px; padding: 2px 8px; }
+.chip.warn { background: #fff3e0; color: #a35300; }
+details { margin-top: 8px; font-size: 13px; color: #55575c; }
+summary { cursor: pointer; font-weight: 600; }
+.apply { display: flex; gap: 6px; margin-top: 10px; }
+.apply select { flex: 1; font-size: 13px; }
+.rows { list-style: none; padding: 0 0 64px; margin: 0; }
+.rows li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid #eee; }
+.rows .grow { flex: 1 1 260px; }
+.bar { height: 8px; border-radius: 4px; background: #3366ff; }
+.track { flex: 1 1 160px; background: #eef0f4; border-radius: 4px; }
+.empty { color: #86888e; padding: 48px 0; }
+`;
+
+const daysLeft = (deadline: string, now: Date) => Math.round((Date.parse(deadline) - Date.parse(kstDate(now))) / 86_400_000);
+
+const due = (deadline: string | null, now: Date) => {
+  // 반년 넘게 남은 마감일은 사이트의 "상시" 표시값이다.
+  const left = deadline ? daysLeft(deadline, now) : null;
+  return left === null || left > 180 ? "상시" : left < 0 ? "마감" : left === 0 ? "오늘 마감" : `D-${left}`;
+};
+
+const badge = (job: Job, now: Date) =>
+  kstDate(new Date(job.collectedAt)) === kstDate(now) ? `NEW · ${due(job.deadline, now)}` : due(job.deadline, now);
+
+const career = ({ experience: { type, min } }: Job) =>
+  type === "new" ? "신입" : type === "any" ? "경력무관" : type === "both" ? "신입·경력" : min > 0 ? `경력 ${min}년↑` : "경력(연차 미표기)";
+
+const applyForm = (jobId: string, current: Status | undefined, back: string) => `<form class="apply" method="post" action="/application">
+      <input type="hidden" name="jobId" value="${escape(jobId)}"><input type="hidden" name="back" value="${escape(back)}">
+      <select name="status" aria-label="지원 상태"><option value="">지원 기록 없음</option>${Object.entries(STATUSES)
+        .map(([value, label]) => `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`).join("")}</select>
+      <button>기록</button>
+    </form>`;
+
+export interface Data {
+  jobs: Job[];
+  feedback?: Feedback[];
+  applications?: Application[];
+}
+
+export function renderPage({ jobs, feedback = [], applications = [] }: Data, profile: Profile, now: Date, view: View = toView(new URLSearchParams())): string {
+  const { tab } = view;
+  const back = viewQuery(view);
+  const byId = new Map(jobs.map((job) => [job.id, job]));
+  const matches = matchJobs(jobs, profile, now);
+  const verdicts = new Map(feedback.map((item) => [item.jobId, item.verdict]));
+  const applied = new Map(applications.map((item) => [item.jobId, item.status]));
+  const visible = matches.filter((match) => verdicts.get(match.jobId) !== "nofit");
+  const excluded: { match: Match; reason: string }[] = jobs.flatMap((job) => {
+    const reason = verdicts.get(job.id) === "nofit" ? "숨김" : excludeReason(job, profile, now);
+    return reason ? [{ match: { jobId: job.id, group: "fit" as const, skills: [] }, reason }] : [];
+  });
+  const lists: Record<Exclude<Tab, "applications" | "skills">, { match: Match; reason?: string }[]> = {
+    fit: visible.filter((m) => m.group === "fit").map((match) => ({ match })),
+    image: visible.filter((m) => m.group === "image").map((match) => ({ match })),
+    check: visible.filter((m) => m.group === "check").map((match) => ({ match })),
+    saved: matches.filter((m) => verdicts.get(m.jobId) === "fit").map((match) => ({ match })),
+    excluded,
+  };
+  const gap = skillGap(jobs, profile, now);
+  const counts: Record<Tab, number> = {
+    ...(Object.fromEntries(Object.entries(lists).map(([name, list]) => [name, list.length])) as Record<keyof typeof lists, number>),
+    applications: applications.length,
+    skills: gap.missing.length,
+  };
+
+  const button = (jobId: string, verdict: "fit" | "nofit", label: string) =>
+    `<button name="verdict" value="${verdict}" aria-pressed="${verdicts.get(jobId) === verdict}">${label}</button>`;
+
+  const card = ({ match, reason }: { match: Match; reason?: string }) => {
+    const job = byId.get(match.jobId)!;
+    const url = link(job.url);
+    const warn = reason ?? (match.group === "image" ? "본문이 이미지예요" : match.group === "check" ? "공고 본문을 확인해주세요" : "");
+    const image = job.image && /^https:\/\//.test(job.image)
+      ? `<img src="${escape(job.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
+    const details = [
+      job.matchedIn.length ? `<div>내 이력과 겹친 항목: ${escape(job.matchedIn.join(", "))}</div>` : "",
+      job.requirement ? `<div>자격요건: ${escape(job.requirement)}${job.requirement.length >= 300 ? "…" : ""}</div>` : "",
+    ].join("");
+    return `<article>
+  <div class="thumb">
+    <a href="${url}" target="_blank" rel="noreferrer"><span class="letter">${escape(job.company)}</span>${image}</a>
+    <span class="badge">${badge(job, now)}</span>
+    <form method="post" action="/feedback">
+      <input type="hidden" name="jobId" value="${escape(job.id)}"><input type="hidden" name="back" value="${escape(back)}">
+      ${button(job.id, "fit", "저장")}${button(job.id, "nofit", "숨김")}
+    </form>
+  </div>
+  <a href="${url}" target="_blank" rel="noreferrer"><h2>${escape(job.title)}</h2></a>
+  <div class="company">${escape(job.company)}</div>
+  <div class="meta">${escape(job.location || "지역 미상")} · ${career(job)} · ${SOURCES[job.source]}</div>
+  <div class="chips">${warn ? `<span class="chip warn">${escape(warn)}</span>` : ""}${match.skills.slice(0, 6).map((s) => `<span class="chip">${escape(s)}</span>`).join("")}</div>
+  ${details ? `<details><summary>지원 자격 미리보기</summary>${details}</details>` : ""}
+  ${applyForm(job.id, applied.get(job.id), back)}
+</article>`;
+  };
+
+  let content: string;
+  let search = "";
+  if (tab === "applications") {
+    const rows = Object.entries(STATUSES).flatMap(([status, label]) => applications.filter((item) => item.status === status).map((item) =>
+      `<li><span class="chip">${label}</span><a class="grow" href="${link(item.url)}" target="_blank" rel="noreferrer"><b>${escape(item.title)}</b><br><span class="meta">${escape(item.company)} · ${due(item.deadline, now)} · ${kstDate(new Date(item.at))} 기록</span></a>${applyForm(item.jobId, item.status, back)}</li>`));
+    content = rows.length ? `<ul class="rows">${rows.join("\n")}</ul>` : `<p class="empty">아직 기록이 없어요. 공고 카드에서 지원 상태를 고르고 "기록"을 눌러 주세요.</p>`;
+  } else if (tab === "skills") {
+    const rows = gap.missing.slice(0, 15).map(({ skill, count }) =>
+      `<li><a class="grow" href="/?tab=fit&amp;q=${encodeURIComponent(skill)}"><b>${escape(skill)}</b></a><span class="track"><span class="bar" style="display:block;width:${Math.round((count / Math.max(gap.total, 1)) * 100)}%"></span></span><span class="meta">${count}건</span></li>`);
+    content = `<p class="sub">지원할 수 있는 공고 중 본문을 읽은 ${gap.total}건 기준이에요. 이름을 누르면 맞는 포지션에서 찾아요.</p>
+<ul class="rows">${rows.join("\n")}</ul>
+<p class="sub">내가 가진 기술 중 많이 찾는 것: ${escape(gap.owned.slice(0, 8).map((item) => `${item.skill} ${item.count}건`).join(", "))}</p>`;
+  } else {
+    const query = view.q;
+    const shown = lists[tab].filter(({ match }) => {
+      const job = byId.get(match.jobId)!;
+      const text = [job.title, job.company, job.location, job.requirement].join("\n").toLowerCase();
+      return (!query || text.includes(query.toLowerCase()) || job.keywords.some((word) => mentions(word, query))) &&
+        (!view.source || job.source === view.source) &&
+        (!view.newbie || job.experience.type !== "career");
+    });
+    const job = (item: { match: Match }) => byId.get(item.match.jobId)!;
+    if (view.sort === "deadline") shown.sort((a, b) => (job(a).deadline ?? "9999").localeCompare(job(b).deadline ?? "9999"));
+    if (view.sort === "new") shown.sort((a, b) => job(b).collectedAt.localeCompare(job(a).collectedAt));
+    const option = (value: string, label: string, current: string) => `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`;
+    search = `<form class="search" method="get" action="/">
+<input type="hidden" name="tab" value="${tab}">
+<input type="search" name="q" value="${escape(view.q)}" placeholder="회사, 직무, 기술 검색" aria-label="검색">
+<select name="source" aria-label="출처">${option("", "모든 사이트", view.source)}${Object.entries(SOURCES).map(([v, l]) => option(v, l, view.source)).join("")}</select>
+<select name="sort" aria-label="정렬">${option("match", "많이 겹치는 순", view.sort)}${option("deadline", "마감 빠른 순", view.sort)}${option("new", "최근 수집 순", view.sort)}</select>
+<label><input type="checkbox" name="newbie" value="1"${view.newbie ? " checked" : ""}> 신입 가능만</label>
+<button>검색</button>
+<span class="meta">${shown.length}건</span>
+</form>`;
+    content = shown.length ? `<div class="grid">${shown.map(card).join("\n")}</div>` : `<p class="empty">보여 줄 공고가 없어요.</p>`;
+  }
+
+  return `<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>job-match</title><style>${STYLE}</style></head>
+<body>
+<header><nav><a class="brand" href="/">job<b>match</b></a>${TABS.map((name) =>
+    `<a class="tab" href="/?tab=${name}"${name === tab ? ' aria-current="page"' : ""}>${TAB_NAMES[name]}<span>${counts[name]}</span></a>`).join("")}</nav></header>
+<main>
+<h1>${HEADINGS[tab]}</h1>
+<p class="sub">신입 ~ ${profile.minYearsBelow}년 미만 · ${escape(profile.locations.join(", "))}</p>
+${search}
+${content}
+</main>
+</body>
+</html>`;
+}

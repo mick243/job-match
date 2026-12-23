@@ -1,0 +1,30 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "jobId",
+      "group",
+      "skills"
+    ],
+    "properties": {
+      "jobId": {
+        "type": "string"
+      },
+      "group": {
+        "enum": [
+          "fit",
+          "image",
+          "check"
+        ]
+      },
+      "skills": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

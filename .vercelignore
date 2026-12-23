@@ -1,0 +1,5 @@
+data/
+.env*
+tests/
+fixtures/
+.claude/
