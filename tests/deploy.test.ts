@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -59,4 +60,9 @@ describe("Redis 저장소", () => {
     expect(() => redisStore("https://example.com", "t")).toThrow();
     expect(remoteStore({})).toBeNull();
   });
+});
+
+it("Vercel 이 src/server.ts 를 서버로 자동 인식하지 않게 고정한다", () => {
+  const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  expect(config.framework).toBeNull();
 });
