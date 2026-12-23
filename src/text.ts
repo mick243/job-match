@@ -43,9 +43,13 @@ export const plain = (html: string) =>
     .replace(/[\u200b\s]+/g, " ")
     .trim();
 
+/** plain 과 같지만 문단·항목의 줄바꿈은 남긴다. */
+export const lines = (html: string) =>
+  html.replace(/\r?\n/g, " ").replace(/<br\s*\/?>|<\/(p|li|div|tr|h\d)>/gi, "\u0001").split("\u0001").map(plain).filter(Boolean).join("\n");
+
 /** 본문 HTML이 글인지, 이미지인지, 읽을 것이 없는지 */
 export function readBody(html: string): { kind: BodyKind; text: string } {
-  const text = plain(html);
+  const text = lines(html);
   if (text.length >= 300) return { kind: "text", text };
   const images = [...html.matchAll(/<img[^>]*\ssrc=["']([^"']+)/gi)].filter((m) => !/icon|logo|btn|blank|spacer|email/i.test(m[1]!));
   return { kind: images.length > 0 ? "image" : "unreadable", text };

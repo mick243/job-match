@@ -49,6 +49,13 @@ const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;"
 const escape = (text: string) => text.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
 const link = (url: string) => (/^https?:\/\//i.test(url) ? escape(url) : "#");
 
+/** 한 줄로 이어진 글도 글머리표·번호에서 나눈다. */
+export const toItems = (text: string) =>
+  text
+    .split(/\n+|(?=[•■▪●ㆍ✔✅▶◆])|\s(?=[-–·*]\s)|\s(?=\d{1,2}[.)]\s)|(?<=[다요음함]\.)\s/)
+    .map((item) => item.replace(/^[\s•■▪●ㆍ✔✅▶◆\-–·*:]+|^\d{1,2}[.)]\s*/g, "").trim())
+    .filter(Boolean);
+
 const STYLE = `
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: #171719; font: 15px/1.5 Pretendard, "Segoe UI", "Malgun Gothic", sans-serif; }
@@ -66,7 +73,34 @@ h1 { font-size: 24px; margin: 40px 0 4px; letter-spacing: -.5px; }
 .search { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; align-items: center; }
 input[type=search], select { font: inherit; font-size: 14px; border: 1px solid #dcdde0; border-radius: 8px; padding: 7px 10px; background: #fff; max-width: 100%; }
 input[type=search] { flex: 1 1 220px; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 36px 20px; padding-bottom: 64px; align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 36px 20px; padding-bottom: 64px; align-items: start; }
+article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 20px; align-content: start; }
+article:has(.toggle:checked) { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid article:nth-child(4n):has(.toggle:checked) { grid-column: 3 / span 2; }
+.toggle { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.more { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: #55575c; cursor: pointer; }
+.more::before { content: "▸ "; }
+.toggle:checked + .more::before { content: "▾ "; }
+.toggle:focus-visible + .more { outline: 2px solid #3366ff; outline-offset: 2px; }
+.preview { display: none; background: #f7f8fa; border-radius: 14px; padding: 18px 20px; max-height: 460px; overflow-y: auto; font-size: 14.5px; line-height: 1.7; color: #2e2f33; word-break: keep-all; overflow-wrap: anywhere; }
+article:has(.toggle:checked) .preview { display: block; }
+.preview h3 { font-size: 15px; margin: 0 0 8px; }
+.preview h3:not(:first-child) { margin-top: 18px; }
+.preview ul { margin: 0; padding-left: 18px; }
+.preview li { margin-bottom: 6px; }
+@media (max-width: 1040px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid article:nth-child(4n):has(.toggle:checked) { grid-column: span 2; }
+  .grid article:nth-child(3n):has(.toggle:checked) { grid-column: 2 / span 2; }
+}
+@media (max-width: 780px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid article:has(.toggle:checked) { grid-column: 1 / -1; }
+}
+@media (max-width: 540px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .grid article:has(.toggle:checked) { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
+}
 .thumb { position: relative; aspect-ratio: 3 / 2; border-radius: 14px; overflow: hidden; background: #f2f3f5; }
 .thumb > a { display: grid; place-items: center; width: 100%; height: 100%; }
 .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -82,8 +116,6 @@ h2 { font-size: 16px; margin: 12px 0 2px; line-height: 1.4; display: -webkit-box
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .chip { font-size: 12px; font-weight: 600; background: #eef3ff; color: #2b55c9; border-radius: 6px; padding: 2px 8px; }
 .chip.warn { background: #fff3e0; color: #a35300; }
-details { margin-top: 8px; font-size: 13px; color: #55575c; }
-summary { cursor: pointer; font-weight: 600; }
 .apply { display: flex; gap: 6px; margin-top: 10px; }
 .apply select { flex: 1; font-size: 13px; }
 .rows { list-style: none; padding: 0 0 64px; margin: 0; }
@@ -156,11 +188,15 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
     const warn = reason ?? (match.group === "image" ? "본문이 이미지예요" : match.group === "check" ? "공고 본문을 확인해주세요" : "");
     const image = job.image && /^https:\/\//.test(job.image)
       ? `<img src="${escape(job.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
-    const details = [
-      job.matchedIn.length ? `<div>내 이력과 겹친 항목: ${escape(job.matchedIn.join(", "))}</div>` : "",
-      job.requirement ? `<div>자격요건: ${escape(job.requirement)}${job.requirement.length >= 300 ? "…" : ""}</div>` : "",
+    const items = toItems(job.requirement);
+    if (job.requirement.length >= 300 && items.length) items[items.length - 1] += "…";
+    const preview = [
+      job.matchedIn.length ? `<h3>내 이력과 겹친 항목</h3><div class="chips">${job.matchedIn.map((name) => `<span class="chip">${escape(name)}</span>`).join("")}</div>` : "",
+      items.length ? `<h3>자격요건</h3><ul>${items.map((item) => `<li>${escape(item)}</li>`).join("")}</ul>` : "",
     ].join("");
+    const toggle = `more-${escape(job.id)}`;
     return `<article>
+  <div>
   <div class="thumb">
     <a href="${url}" target="_blank" rel="noreferrer"><span class="letter">${escape(job.company)}</span>${image}</a>
     <span class="badge">${badge(job, now)}</span>
@@ -173,8 +209,10 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
   <div class="company">${escape(job.company)}</div>
   <div class="meta">${escape(job.location || "지역 미상")} · ${career(job)} · ${SOURCES[job.source]}</div>
   <div class="chips">${warn ? `<span class="chip warn">${escape(warn)}</span>` : ""}${match.skills.slice(0, 6).map((s) => `<span class="chip">${escape(s)}</span>`).join("")}</div>
-  ${details ? `<details><summary>지원 자격 미리보기</summary>${details}</details>` : ""}
+  ${preview ? `<input type="checkbox" class="toggle" id="${toggle}"><label class="more" for="${toggle}">지원 자격 미리보기</label>` : ""}
   ${applyForm(job.id, applied.get(job.id), back)}
+  </div>
+  ${preview ? `<div class="preview">${preview}<p><a class="more" href="${url}" target="_blank" rel="noreferrer">공고 전체 보기</a></p></div>` : ""}
 </article>`;
   };
 

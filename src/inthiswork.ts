@@ -22,7 +22,9 @@ export function parseInthiswork(posts: Post[], collectedAt: string, roles: strin
     const [company, ...rest] = heading.split(/\s*[｜|]\s*/);
     const title = rest.join(" | ");
     if (!company || !title) return [];
-    const { kind, text: body } = readBody(post.content.rendered);
+    const { kind, text } = readBody(post.content.rendered);
+    // 지역·마감 글자는 줄을 이어 붙여 찾는다.
+    const body = text.replaceAll("\n", " ");
     const place = body.match(/(?:근무지|근무 ?장소|근무 ?지역|근무 ?위치)[^가-힣]*(.{0,80})/)?.[1] ?? "";
     const due = body.match(/마감[^0-9]{0,10}(\d{4})[년.\-/] ?(\d{1,2})[월.\-/] ?(\d{1,2})/);
     const career = post.categories.includes(JUNIOR) || /신입 ?[\/·및,] ?경력/.test(body);
@@ -42,6 +44,6 @@ export function parseInthiswork(posts: Post[], collectedAt: string, roles: strin
       collectedAt,
       body: kind,
       image: post.jetpack_featured_media_url || null,
-    }, `${heading}\n${body}`, extraSkills)];
+    }, `${heading}\n${text}`, extraSkills)];
   });
 }

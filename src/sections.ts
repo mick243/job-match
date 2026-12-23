@@ -49,5 +49,5 @@ export function analyze(job: Job, text: string, skills: string[] = [], given?: S
     .map((key) => SECTION_NAMES[key]);
   const { type, min } = job.experience;
   const experience = type === "career" && min === 0 ? { ...job.experience, min: requiredYears(sections.requirements) } : job.experience;
-  return { ...job, experience, keywords, matchedIn, requirement: sections.requirements.replace(/\s+/g, " ").slice(0, 300) };
+  return { ...job, experience, keywords, matchedIn, requirement: sections.requirements.replace(/[^\S\n]+/g, " ").replace(/\s*\n\s*/g, "\n").slice(0, 300) };
 }
