@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Application } from "../src/applications.ts";
 import { buildMessage } from "../src/notify.ts";
 import { analyze, requiredYears, splitSections } from "../src/sections.ts";
+import { toItems } from "../src/page.ts";
+import { lines } from "../src/text.ts";
 import type { Job } from "../src/types.ts";
 
 const text = "회사 소개 주요업무 - 웹 서비스 개발 자격요건 - React 3년 이상 우대사항 - AWS 운영 기술 스택 • 툴 TypeScript, Docker 전형 절차 서류 React";
@@ -43,5 +45,16 @@ describe("알림 문구", () => {
 
   it("알릴 것이 없으면 null", () => {
     expect(buildMessage([{ ...base, deadline: null }], [match], [], new Set(), now)).toBeNull();
+  });
+});
+
+describe("미리보기 줄 나누기", () => {
+  it("줄바꿈, 글머리표, 문장 끝에서 나누고 단어 속 가운뎃점은 둔다", () => {
+    expect(toItems("- React 경험\n• 기획·디자인 협업 · Git 사용 1) 영어 가능")).toEqual(["React 경험", "기획·디자인 협업", "Git 사용", "영어 가능"]);
+    expect(toItems("협업이 가능합니다. 문서를 씁니다.")).toEqual(["협업이 가능합니다.", "문서를 씁니다."]);
+  });
+
+  it("HTML 본문의 줄바꿈을 남긴다", () => {
+    expect(lines("<p>첫 줄<br>둘째 줄</p>\n<ul><li>셋째</li></ul>")).toBe("첫 줄\n둘째 줄\n셋째");
   });
 });
