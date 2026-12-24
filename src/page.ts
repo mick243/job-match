@@ -96,6 +96,8 @@ article:has(.toggle:checked) { grid-column: span 2; grid-template-columns: repea
 .toggle:focus-visible + .more { outline: 2px solid #3366ff; outline-offset: 2px; }
 .preview { display: none; background: #f7f8fa; border-radius: 14px; padding: 18px 20px; max-height: 460px; overflow-y: auto; font-size: 14.5px; line-height: 1.7; color: #2e2f33; word-break: keep-all; overflow-wrap: anywhere; }
 article:has(.toggle:checked) .preview { display: block; }
+.close { position: sticky; top: 0; float: right; display: grid; place-items: center; width: 30px; height: 30px; margin: -8px -10px 4px 8px; border-radius: 50%; background: #fff; border: 1px solid #e0e1e4; color: #55575c; cursor: pointer; }
+.close:hover { color: #171719; border-color: #b9bbc0; }
 .preview h3 { font-size: 15px; margin: 0 0 8px; }
 .preview h3:not(:first-child) { margin-top: 18px; }
 .preview ul { margin: 0; padding-left: 18px; }
@@ -224,7 +226,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
   ${preview ? `<input type="checkbox" class="toggle" id="${toggle}"><label class="more" for="${toggle}">지원 자격 미리보기</label>` : ""}
   ${applyForm(job.id, applied.get(job.id), back)}
   </div>
-  ${preview ? `<div class="preview">${preview}<p><a class="more" href="${url}" target="_blank" rel="noreferrer">공고 전체 보기</a></p></div>` : ""}
+  ${preview ? `<div class="preview"><label class="close" for="${toggle}" title="닫기" aria-label="미리보기 닫기"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></label>${preview}<p><a class="more" href="${url}" target="_blank" rel="noreferrer">공고 전체 보기</a></p></div>` : ""}
 </article>`;
   };
 
