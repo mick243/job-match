@@ -25,11 +25,10 @@ export interface Entry {
 }
 
 /** 마감일이 없거나 반년 넘게 남은 것(사이트의 "상시" 표시값)은 달력에 넣지 않는다. */
-export function entries({ jobs, feedback = [], applications = [] }: Data, profile: Profile, now: Date): Entry[] {
-  const hidden = new Set(feedback.filter((item) => item.verdict === "nofit").map((item) => item.jobId));
+export function entries({ jobs, applications = [] }: Data, profile: Profile, now: Date): Entry[] {
   const applied = new Map(applications.map((item: Application) => [item.jobId, item]));
   const byId = new Map(jobs.map((job) => [job.id, job]));
-  const ids = new Set([...matchJobs(jobs, profile, now).map((match) => match.jobId).filter((id) => !hidden.has(id)), ...applied.keys()]);
+  const ids = new Set([...matchJobs(jobs, profile, now).map((match) => match.jobId), ...applied.keys()]);
   const limit = Date.parse(kstDate(now)) + 180 * 86_400_000;
   return [...ids].flatMap((id) => {
     const record = applied.get(id);

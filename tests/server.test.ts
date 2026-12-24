@@ -34,12 +34,30 @@ const post = (body: Record<string, string>, headers: Record<string, string> = {}
 const saved = () => JSON.parse(readFileSync(join(dir, "feedback.json"), "utf8"));
 
 describe("목록 화면", () => {
-  it("저장·숨김을 기록하고, 다시 누르면 바꾼다", async () => {
+  it("저장을 누르면 기록하고, 다시 누르면 지운다. 숨김은 받지 않는다", async () => {
     expect((await post({ jobId: "saramin:10000001", verdict: "fit" })).status).toBe(303);
-    expect((await post({ jobId: "saramin:10000001", verdict: "nofit" })).status).toBe(303);
     expect(saved()).toHaveLength(1);
-    expect(saved()[0].verdict).toBe("nofit");
-    expect(await (await fetch(`${base}/?tab=excluded`)).text()).toContain('value="nofit" aria-pressed="true"');
+    expect(await (await fetch(`${base}/?tab=saved`)).text()).toContain('aria-pressed="true">저장');
+    expect((await post({ jobId: "saramin:10000001", verdict: "fit" })).status).toBe(303);
+    expect(saved()).toHaveLength(0);
+    expect((await post({ jobId: "saramin:10000001", verdict: "nofit" })).status).toBe(400);
+  });
+
+  it("제외 목록은 맞는 포지션과의 유사도 낮은 순으로, 겹치는 것이 없으면 뒤에 놓는다", () => {
+    const make = (id: string, keywords: string[], location: string) =>
+      ({ ...jobs[0]!, id, title: id, keywords, location, experience: { type: "new" as const, min: 0, max: 0 } });
+    const list: Job[] = [
+      make("base:fit", ["Node.js", "TypeScript"], "서울"),
+      make("out:none", ["Figma"], "부산"),
+      make("out:same", ["Node.js", "TypeScript"], "부산"),
+      make("out:half", ["Node.js", "Java"], "부산"),
+    ];
+    const order = (query: string) => {
+      const html = renderPage({ jobs: list }, profile, new Date("2026-12-23T00:00:00Z"), toView(new URLSearchParams(query)));
+      return [...html.matchAll(/<h2>(out:\w+)<\/h2>/g)].map((found) => found[1]);
+    };
+    expect(order("tab=excluded")).toEqual(["out:half", "out:same", "out:none"]);
+    expect(order("tab=excluded&sort=similar")).toEqual(["out:same", "out:half", "out:none"]);
   });
 
   it("지원 상태를 기록하고 지원 관리에 보여 주며, 비우면 지운다", async () => {

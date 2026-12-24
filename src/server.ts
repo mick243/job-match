@@ -86,7 +86,7 @@ export function createHandler({ store, profile, password }: Options) {
         const at = new Date().toISOString();
         if (url.pathname === "/feedback") {
           const verdict = form.get("verdict");
-          if ((verdict !== "fit" && verdict !== "nofit") || !job) return reply(400, "bad request");
+          if (verdict !== "fit" || !job) return reply(400, "bad request");
           await store.write("feedback", withFeedback(await store.read<Feedback>("feedback"), { jobId, verdict, at }));
         } else {
           const status = form.get("status") ?? "";
