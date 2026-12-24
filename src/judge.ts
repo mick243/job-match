@@ -15,11 +15,16 @@ const roleHit = (job: Job, profile: Profile) => {
   return profile.roles.some((role) => title.includes(role.toLowerCase()));
 };
 
+/** 공고가 요구하는 최소 연차. "경력"인데 연차를 적지 않았으면 0 */
+export function requiredMin(job: Job): number {
+  const inTitle = Number(job.title.match(/(\d+)\s*년\s*(?:이상|↑)/)?.[1] ?? 0);
+  return Math.max(job.experience.type === "career" ? job.experience.min : 0, inTitle);
+}
+
 /** 마감, 경력, 지역, 제외어. 걸리지 않으면 null */
 export function hardReason(job: Job, profile: Profile, now: Date): string | null {
   if (job.deadline !== null && job.deadline < kstDate(now)) return "마감됨";
-  const inTitle = Number(job.title.match(/(\d+)\s*년\s*(?:이상|↑)/)?.[1] ?? 0);
-  const required = Math.max(job.experience.type === "career" ? job.experience.min : 0, inTitle);
+  const required = requiredMin(job);
   if (required >= profile.minYearsBelow) return `경력 ${required}년 이상`;
   if (/시니어|senior|팀장/i.test(job.title)) return "시니어 공고";
   if (job.location !== "" && !regions(job.location).some((region) => profile.locations.includes(region))) return "희망 지역 밖";
