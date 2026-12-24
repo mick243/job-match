@@ -78,6 +78,8 @@ nav { display: flex; align-items: center; gap: 24px; height: 64px; overflow-x: a
 nav::-webkit-scrollbar { display: none; }
 .title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 40px 0 4px; }
 .title h1 { margin: 0; }
+.heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.count { font-size: 16px; font-weight: 700; color: #3366ff; }
 .calendar-link { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: #6b6d72; padding: 4px 6px; border-radius: 12px; }
 .calendar-link:hover { background: #f5f4ff; color: #171719; }
 .calendar-link svg { transition: transform .15s; }
@@ -242,7 +244,9 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
 
   let content: string;
   let search = "";
+  let total: number | null = null;
   if (tab === "applications") {
+    total = applications.length;
     const rows = Object.entries(STATUSES).flatMap(([status, label]) => applications.filter((item) => item.status === status).map((item) =>
       `<li><span class="chip">${label}</span><a class="grow" href="${link(item.url)}" target="_blank" rel="noreferrer"><b>${escape(item.title)}</b><br><span class="meta">${escape(item.company)} · ${due(item.deadline, now)} · ${kstDate(new Date(item.at))} 기록</span></a>${applyForm(item.jobId, item.status, back)}</li>`));
     content = rows.length ? `<ul class="rows">${rows.join("\n")}</ul>` : `<p class="empty">아직 기록이 없어요. 공고 카드에서 지원 상태를 고르고 "기록"을 눌러 주세요.</p>`;
@@ -276,8 +280,8 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
 <select name="career" aria-label="경력">${option("", "모든 경력", view.career)}${Object.entries(CAREERS).map(([v, l]) => option(v, l, view.career)).join("")}</select>
 <select name="sort" aria-label="정렬">${tab === "excluded" ? option("match", "유사도 낮은 순", view.sort) + option("similar", "유사도 높은 순", view.sort) : option("match", "많이 겹치는 순", view.sort)}${option("deadline", "마감 빠른 순", view.sort)}${option("new", "최근 수집 순", view.sort)}</select>
 <button>검색</button>
-<span class="meta">${shown.length}건</span>
 </form>`;
+    total = shown.length;
     content = shown.length ? `<div class="grid">${shown.map(card).join("\n")}</div>` : `<p class="empty">보여 줄 공고가 없어요.</p>`;
   }
 
@@ -288,7 +292,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
 <header><nav><a class="brand" href="/">job<b>match</b></a>${TABS.map((name) =>
     `<a class="tab" href="/?tab=${name}"${name === tab ? ' aria-current="page"' : ""}>${TAB_NAMES[name]}<span>${counts[name]}</span></a>`).join("")}</nav></header>
 <main>
-<div class="title"><h1>${HEADINGS[tab]}</h1><a class="calendar-link" href="/calendar">${CALENDAR_ICON}<span>캘린더</span></a></div>
+<div class="title"><div class="heading"><h1>${HEADINGS[tab]}</h1>${total === null ? "" : `<span class="count">${total}건</span>`}</div><a class="calendar-link" href="/calendar">${CALENDAR_ICON}<span>캘린더</span></a></div>
 <p class="sub">신입 ~ 경력 ${profile.minYearsBelow - 1}년 · ${escape(profile.locations.join(", "))}</p>
 ${search}
 ${content}
