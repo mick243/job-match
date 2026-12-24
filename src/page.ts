@@ -96,8 +96,11 @@ h1 { font-size: 24px; margin: 40px 0 4px; letter-spacing: -.5px; }
 .search { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; align-items: center; }
 input[type=search], select { font: inherit; font-size: 14px; border: 1px solid #dcdde0; border-radius: 8px; padding: 7px 10px; background: #fff; max-width: 100%; }
 input[type=search] { flex: 1 1 220px; }
-.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 36px 20px; padding-bottom: 64px; align-items: start; }
-article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 20px; align-content: start; }
+.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 36px 20px; padding-bottom: 64px; }
+article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 20px; }
+.card { display: flex; flex-direction: column; }
+.card > .thumb { flex: none; }
+.card > .more { align-self: flex-start; }
 article:has(.toggle:checked) { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid article:nth-child(4n):has(.toggle:checked) { grid-column: 3 / span 2; }
 .toggle { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -105,7 +108,7 @@ article:has(.toggle:checked) { grid-column: span 2; grid-template-columns: repea
 .more::before { content: "▸ "; }
 .toggle:checked + .more::before { content: "▾ "; }
 .toggle:focus-visible + .more { outline: 2px solid #3366ff; outline-offset: 2px; }
-.preview { display: none; background: #f7f8fa; border-radius: 14px; padding: 18px 20px; max-height: 460px; overflow-y: auto; font-size: 14.5px; line-height: 1.7; color: #2e2f33; word-break: keep-all; overflow-wrap: anywhere; }
+.preview { display: none; align-self: start; background: #f7f8fa; border-radius: 14px; padding: 18px 20px; max-height: 460px; overflow-y: auto; font-size: 14.5px; line-height: 1.7; color: #2e2f33; word-break: keep-all; overflow-wrap: anywhere; }
 article:has(.toggle:checked) .preview { display: block; }
 .close { position: sticky; top: 0; float: right; display: grid; place-items: center; width: 30px; height: 30px; margin: -8px -10px 4px 8px; border-radius: 50%; background: #fff; border: 1px solid #e0e1e4; color: #55575c; cursor: pointer; }
 .close:hover { color: #171719; border-color: #b9bbc0; }
@@ -142,7 +145,7 @@ h2 { font-size: 16px; margin: 12px 0 2px; line-height: 1.4; display: -webkit-box
 .chip { font-size: 12px; font-weight: 600; background: #eef3ff; color: #2b55c9; border-radius: 6px; padding: 2px 8px; }
 .chip.score { background: #f1ecff; color: #5b3fc4; }
 .chip.warn { background: #fff3e0; color: #a35300; }
-.apply { display: flex; gap: 6px; margin-top: 10px; }
+.apply { display: flex; gap: 6px; margin-top: auto; padding-top: 10px; }
 .apply select { flex: 1; font-size: 13px; }
 .rows { list-style: none; padding: 0 0 64px; margin: 0; }
 .rows li { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid #eee; }
@@ -222,7 +225,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
     ].join("");
     const toggle = `more-${escape(job.id)}`;
     return `<article>
-  <div>
+  <div class="card">
   <div class="thumb">
     <a href="${url}" target="_blank" rel="noreferrer"><span class="letter">${escape(job.company)}</span>${image}</a>
     <span class="badge">${badge(job, now)}</span>
