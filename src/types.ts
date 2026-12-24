@@ -4,7 +4,7 @@ export interface Profile {
   skills: string[];
   locations: string[];
   careerYears: number;
-  /** 요구 최소 경력이 이 값 이상이면 뺀다 (5 → 신입~5년 미만) */
+  /** 요구 최소 경력이 이 값 이상이면 뺀다 (6 → 신입~경력 5년) */
   minYearsBelow: number;
   excludeKeywords: string[];
 }

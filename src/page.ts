@@ -1,6 +1,6 @@
 import { STATUSES, type Application, type Status } from "./applications.ts";
 import type { Feedback } from "./feedback.ts";
-import { excludeReason, matchJobs, skillGap } from "./judge.ts";
+import { excludeReason, matchJobs, requiredMin, skillGap } from "./judge.ts";
 import { kstDate, mentions } from "./text.ts";
 import type { Job, Match, Profile } from "./types.ts";
 
@@ -10,9 +10,19 @@ export type Tab = (typeof TABS)[number];
 export interface View {
   tab: Tab;
   q: string;
-  source: string;
-  newbie: boolean;
+  career: CareerFilter | "";
   sort: "match" | "deadline" | "new";
+}
+
+/** 요구 최소 연차로 나눈다. */
+const CAREERS = { "1": "신입~경력 1년", "2": "경력 2년", "3": "경력 3년", "4": "경력 4년", "5": "경력 5년" } as const;
+type CareerFilter = keyof typeof CAREERS;
+
+/** 연차를 적지 않은 경력 공고는 어느 칸에도 넣지 않는다(전체에서만 보임). */
+function careerOf(job: Job): string {
+  const years = requiredMin(job);
+  if (years === 0 && job.experience.type === "career") return "";
+  return String(Math.max(years, 1));
 }
 
 /** 주소의 값을 믿지 않고 정해진 값만 받는다. */
@@ -21,8 +31,7 @@ export function toView(params: URLSearchParams): View {
   return {
     tab: TABS.find((tab) => tab === params.get("tab")) ?? "fit",
     q: (params.get("q") ?? "").slice(0, 50).trim(),
-    source: Object.hasOwn(SOURCES, params.get("source") ?? "") ? params.get("source")! : "",
-    newbie: params.get("newbie") === "1",
+    career: Object.hasOwn(CAREERS, params.get("career") ?? "") ? (params.get("career") as CareerFilter) : "",
     sort: sort === "deadline" || sort === "new" ? sort : "match",
   };
 }
@@ -30,8 +39,7 @@ export function toView(params: URLSearchParams): View {
 export function viewQuery(view: View): string {
   const params = new URLSearchParams({ tab: view.tab });
   if (view.q) params.set("q", view.q);
-  if (view.source) params.set("source", view.source);
-  if (view.newbie) params.set("newbie", "1");
+  if (view.career) params.set("career", view.career);
   if (view.sort !== "match") params.set("sort", view.sort);
   return `?${params}`;
 }
@@ -238,8 +246,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
       const job = byId.get(match.jobId)!;
       const text = [job.title, job.company, job.location, job.requirement].join("\n").toLowerCase();
       return (!query || text.includes(query.toLowerCase()) || job.keywords.some((word) => mentions(word, query))) &&
-        (!view.source || job.source === view.source) &&
-        (!view.newbie || job.experience.type !== "career");
+        (!view.career || careerOf(job) === view.career);
     });
     const job = (item: { match: Match }) => byId.get(item.match.jobId)!;
     if (view.sort === "deadline") shown.sort((a, b) => (job(a).deadline ?? "9999").localeCompare(job(b).deadline ?? "9999"));
@@ -248,9 +255,8 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
     search = `<form class="search" method="get" action="/">
 <input type="hidden" name="tab" value="${tab}">
 <input type="search" name="q" value="${escape(view.q)}" placeholder="회사, 직무, 기술 검색" aria-label="검색">
-<select name="source" aria-label="출처">${option("", "모든 사이트", view.source)}${Object.entries(SOURCES).map(([v, l]) => option(v, l, view.source)).join("")}</select>
+<select name="career" aria-label="경력">${option("", "모든 경력", view.career)}${Object.entries(CAREERS).map(([v, l]) => option(v, l, view.career)).join("")}</select>
 <select name="sort" aria-label="정렬">${option("match", "많이 겹치는 순", view.sort)}${option("deadline", "마감 빠른 순", view.sort)}${option("new", "최근 수집 순", view.sort)}</select>
-<label><input type="checkbox" name="newbie" value="1"${view.newbie ? " checked" : ""}> 신입 가능만</label>
 <button>검색</button>
 <span class="meta">${shown.length}건</span>
 </form>`;
@@ -265,7 +271,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
     `<a class="tab" href="/?tab=${name}"${name === tab ? ' aria-current="page"' : ""}>${TAB_NAMES[name]}<span>${counts[name]}</span></a>`).join("")}</nav></header>
 <main>
 <div class="title"><h1>${HEADINGS[tab]}</h1><a class="button" href="/calendar">캘린더</a></div>
-<p class="sub">신입 ~ ${profile.minYearsBelow}년 미만 · ${escape(profile.locations.join(", "))}</p>
+<p class="sub">신입 ~ 경력 ${profile.minYearsBelow - 1}년 · ${escape(profile.locations.join(", "))}</p>
 ${search}
 ${content}
 </main>

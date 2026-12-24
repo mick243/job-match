@@ -5,9 +5,11 @@ import { escape, link, STYLE, type Data } from "./page.ts";
 import { kstDate } from "./text.ts";
 import type { Profile } from "./types.ts";
 
-/** 주소의 값이 2000~2099년의 달이 아니면 이번 달을 쓴다. */
-export const toMonth = (value: string | null, now: Date) =>
-  value && /^20\d\d-(0[1-9]|1[0-2])$/.test(value) ? value : kstDate(now).slice(0, 7);
+/** 주소의 값이 2000~2099년의 달이 아니거나 지난 달이면 이번 달을 쓴다. */
+export const toMonth = (value: string | null, now: Date) => {
+  const current = kstDate(now).slice(0, 7);
+  return value && /^20\d\d-(0[1-9]|1[0-2])$/.test(value) && value > current ? value : current;
+};
 
 const shift = (month: string, by: number) => {
   const [year, number] = month.split("-").map(Number);
@@ -89,7 +91,7 @@ export function renderCalendar(data: Data, profile: Profile, now: Date, month: s
 <main>
 <div class="title"><h1>마감일 캘린더</h1><a class="button" href="/">목록</a></div>
 <p class="sub">맞는 공고와 지원 기록 중 마감일이 있는 것만 보여요. 검은색은 지원 기록이 있는 공고예요.</p>
-<div class="months"><a href="/calendar?month=${shift(month, -1)}">이전 달</a><b>${first.getUTCFullYear()}년 ${first.getUTCMonth() + 1}월</b><a href="/calendar?month=${shift(month, 1)}">다음 달</a><a href="/calendar">이번 달</a><span class="meta">${count}건</span></div>
+<div class="months">${month > today.slice(0, 7) ? `<a href="/calendar?month=${shift(month, -1)}">이전 달</a>` : ""}<b>${first.getUTCFullYear()}년 ${first.getUTCMonth() + 1}월</b><a href="/calendar?month=${shift(month, 1)}">다음 달</a><a href="/calendar">이번 달</a><span class="meta">${count}건</span></div>
 <div class="calendar">${WEEKDAYS.map((day) => `<div class="weekday">${day}</div>`).join("")}${blanks(first.getUTCDay()).join("")}${cells.join("")}${blanks((7 - ((first.getUTCDay() + days) % 7)) % 7).join("")}</div>
 </main>
 </body>

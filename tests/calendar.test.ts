@@ -28,4 +28,10 @@ describe("마감일 캘린더", () => {
     expect(toMonth("2027-13", now)).toBe("2026-12");
     expect(toMonth('"><script>', now)).toBe("2026-12");
   });
+
+  it("지난 달로는 갈 수 없고, 이번 달에는 이전 달 버튼이 없다", () => {
+    expect(toMonth("2026-11", now)).toBe("2026-12");
+    expect(renderCalendar(data, profile, now)).not.toContain("이전 달");
+    expect(renderCalendar(data, profile, now, "2027-01")).toContain("/calendar?month=2026-12\">이전 달");
+  });
 });

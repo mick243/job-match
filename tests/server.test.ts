@@ -61,11 +61,26 @@ describe("목록 화면", () => {
       { ...jobs[0]!, id: "saramin:2", title: "Node.js 경력", keywords: ["Node.js"], experience: { type: "career", min: 3, max: 0 } },
     ];
     const show = (query: string) => renderPage({ jobs: list }, profile, new Date("2026-12-23T00:00:00Z"), toView(new URLSearchParams(query)));
-    expect(show("newbie=1")).not.toContain("Node.js 경력</h2>");
+    expect(show("career=1")).not.toContain("Node.js 경력</h2>");
     expect(show("q=java")).toContain("Node.js 신입</h2>");
     expect(show("q=java")).not.toContain("Node.js 경력</h2>");
     expect(show("q=%3Cscript%3E")).not.toContain("<script>");
     expect(show("tab=skills")).toContain("<b>Java</b>");
+  });
+
+  it("경력 필터는 요구 최소 연차로 나누고, 연차 미표기 경력은 전체에서만 보인다", () => {
+    const make = (id: string, type: "new" | "career", min: number) =>
+      ({ ...jobs[0]!, id, title: `Node.js ${id}`, experience: { type, min, max: 0 } });
+    const list: Job[] = [make("a:new", "new", 0), make("a:one", "career", 1), make("a:two", "career", 2), make("a:five", "career", 5), make("a:none", "career", 0)];
+    const shown = (query: string) => {
+      const html = renderPage({ jobs: list }, { ...profile, minYearsBelow: 6 }, new Date("2026-12-23T00:00:00Z"), toView(new URLSearchParams(query)));
+      return list.map((job) => job.id).filter((id) => html.includes(`Node.js ${id}</h2>`));
+    };
+    expect(shown("")).toHaveLength(5);
+    expect(shown("career=1").sort()).toEqual(["a:new", "a:one"]);
+    expect(shown("career=2")).toEqual(["a:two"]);
+    expect(shown("career=5")).toEqual(["a:five"]);
+    expect(shown("career=9")).toHaveLength(5);
   });
 
   it("없는 공고, 이상한 값, 다른 사이트에서 온 요청을 거절한다", async () => {
