@@ -102,7 +102,20 @@ article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 20px; 
 .card > .thumb { flex: none; }
 .card > .more { align-self: flex-start; }
 article:has(.toggle:checked) { grid-column: span 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.grid article:nth-child(4n):has(.toggle:checked) { grid-column: 3 / span 2; }
+/* 맨 오른쪽 카드는 제자리에 두고 미리보기를 왼쪽에 연다. 왼쪽 이웃 카드는 다음 줄로 보낸다. */
+@media (min-width: 1041px) {
+  .grid article:nth-child(4n):has(.toggle:checked) { grid-column: 3 / span 2; }
+  .grid article:nth-child(4n):has(.toggle:checked) .preview { order: -1; }
+  .grid article:has(+ article:nth-child(4n) .toggle:checked) { grid-column: 1; }
+}
+@media (min-width: 781px) and (max-width: 1040px) {
+  .grid article:nth-child(3n):has(.toggle:checked) { grid-column: 2 / span 2; }
+  .grid article:nth-child(3n):has(.toggle:checked) .preview { order: -1; }
+  .grid article:has(+ article:nth-child(3n) .toggle:checked) { grid-column: 1; }
+}
+@media (min-width: 541px) and (max-width: 780px) {
+  .grid article:nth-child(2n):has(.toggle:checked) .preview { order: -1; }
+}
 .toggle { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .more { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: #55575c; cursor: pointer; }
 .more::before { content: "▸ "; }
@@ -118,8 +131,6 @@ article:has(.toggle:checked) .preview { display: block; }
 .preview li { margin-bottom: 6px; }
 @media (max-width: 1040px) {
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .grid article:nth-child(4n):has(.toggle:checked) { grid-column: span 2; }
-  .grid article:nth-child(3n):has(.toggle:checked) { grid-column: 2 / span 2; }
 }
 @media (max-width: 780px) {
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
