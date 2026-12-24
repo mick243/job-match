@@ -18,5 +18,5 @@ export async function apiFetch(url: string, fetchImpl: typeof fetch = fetch): Pr
   if (target.protocol !== "https:" || !ALLOWED[target.hostname]?.test(target.pathname)) {
     throw new Error(`허용되지 않은 주소: ${target.protocol}//${target.hostname}${target.pathname}`);
   }
-  return fetchImpl(target, { redirect: "error", headers: { "user-agent": USER_AGENT } });
+  return fetchImpl(target, { redirect: "error", signal: AbortSignal.timeout(15_000), headers: { "user-agent": USER_AGENT } });
 }
