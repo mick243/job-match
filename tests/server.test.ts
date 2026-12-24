@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -82,7 +83,9 @@ describe("목록 화면", () => {
     expect(show("career=1")).not.toContain("Node.js 경력</h2>");
     expect(show("q=java")).toContain("Node.js 신입</h2>");
     expect(show("q=java")).not.toContain("Node.js 경력</h2>");
-    expect(show("q=%3Cscript%3E")).not.toContain("<script>");
+    expect(show("q=%3Cscript%3E")).not.toContain("<script>\"");
+    expect(show("q=%3Cscript%3E")).toContain("&lt;script&gt; ✕");
+    expect(show("q=java")).not.toContain('type="search"');
     expect(show("tab=skills")).toContain("<b>Java</b>");
   });
 
@@ -99,6 +102,13 @@ describe("목록 화면", () => {
     expect(shown("career=2")).toEqual(["a:two"]);
     expect(shown("career=5")).toEqual(["a:five"]);
     expect(shown("career=9")).toHaveLength(5);
+  });
+
+  it("화면의 스크립트만 해시로 허용한다", async () => {
+    const response = await fetch(`${base}/`);
+    const script = (await response.text()).match(/<script>(.*?)<\/script>/s)![1]!;
+    const hash = createHash("sha256").update(script).digest("base64");
+    expect(response.headers.get("content-security-policy")).toContain(`script-src 'sha256-${hash}'`);
   });
 
   it("없는 공고, 이상한 값, 다른 사이트에서 온 요청을 거절한다", async () => {
@@ -118,7 +128,7 @@ describe("목록 화면", () => {
   it("공고 글자를 HTML로 해석하지 않고, http 가 아닌 링크를 버린다", () => {
     const bad = { ...jobs[0]!, title: "<script>alert(1)</script>", url: "javascript:alert(1)" };
     const html = renderPage({ jobs: [bad] }, profile, new Date("2026-12-23T00:00:00Z"));
-    expect(html).not.toContain("<script>");
+    expect(html).not.toContain("<script>alert");
     expect(html).not.toContain("javascript:");
   });
 });
