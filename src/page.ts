@@ -68,6 +68,9 @@ export const toItems = (text: string) =>
 /** 스프링 달력 모양 아이콘 */
 const CALENDAR_ICON = `<svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><defs><linearGradient id="cal-back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b6cf6"/><stop offset="1" stop-color="#4b37d6"/></linearGradient><linearGradient id="cal-page" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f7cf7"/><stop offset="1" stop-color="#c3b8ff"/></linearGradient></defs><rect x="7" y="9" width="32" height="31" rx="6" fill="url(#cal-back)"/><path d="M5 13a5 5 0 0 1 5-5h23a5 5 0 0 1 5 5v18c-9 1-18 3-26 7-4 1-8-1-7-5z" fill="url(#cal-page)"/><g stroke="#4b37d6" stroke-width="2.6" stroke-linecap="round"><path d="M13 5v7M20 5v7M27 5v7M33 5v7"/></g><g fill="#fff"><circle cx="14" cy="21" r="2"/><circle cx="21.5" cy="21" r="2"/><circle cx="29" cy="21" r="2"/><circle cx="14" cy="28" r="2"/><circle cx="21.5" cy="28" r="2"/></g></svg>`;
 
+/** 화면의 유일한 스크립트. 서버가 이 글자의 해시만 실행을 허용한다. */
+export const SCRIPT = `for (const select of document.querySelectorAll(".search select")) select.addEventListener("change", () => select.form.submit());`;
+
 export const STYLE = `
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: #171719; font: 15px/1.5 Pretendard, "Segoe UI", "Malgun Gothic", sans-serif; }
@@ -94,8 +97,7 @@ nav a.tab span { color: #3366ff; margin-left: 4px; }
 h1 { font-size: 24px; margin: 40px 0 4px; letter-spacing: -.5px; }
 .sub { color: #86888e; margin: 0 0 20px; }
 .search { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; align-items: center; }
-input[type=search], select { font: inherit; font-size: 14px; border: 1px solid #dcdde0; border-radius: 8px; padding: 7px 10px; background: #fff; max-width: 100%; }
-input[type=search] { flex: 1 1 220px; }
+select { font: inherit; font-size: 14px; border: 1px solid #dcdde0; border-radius: 8px; padding: 7px 10px; background: #fff; max-width: 100%; }
 .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 36px 20px; padding-bottom: 64px; }
 article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 20px; }
 .card { display: flex; flex-direction: column; }
@@ -290,11 +292,12 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
     const option = (value: string, label: string, current: string) => `<option value="${value}"${value === current ? " selected" : ""}>${label}</option>`;
     search = `<form class="search" method="get" action="/">
 <input type="hidden" name="tab" value="${tab}">
-<input type="search" name="q" value="${escape(view.q)}" placeholder="회사, 직무, 기술 검색" aria-label="검색">
+${view.q ? `<input type="hidden" name="q" value="${escape(view.q)}"><a class="chip" href="${escape(viewQuery({ ...view, q: "" }))}" aria-label="검색어 지우기">${escape(view.q)} ✕</a>` : ""}
 <select name="career" aria-label="경력">${option("", "모든 경력", view.career)}${Object.entries(CAREERS).map(([v, l]) => option(v, l, view.career)).join("")}</select>
 <select name="sort" aria-label="정렬">${tab === "excluded" ? option("match", "유사도 낮은 순", view.sort) + option("similar", "유사도 높은 순", view.sort) : option("match", "많이 겹치는 순", view.sort)}${option("deadline", "마감 빠른 순", view.sort)}${option("new", "최근 수집 순", view.sort)}</select>
-<button>검색</button>
-</form>`;
+<noscript><button>적용</button></noscript>
+</form>
+<script>${SCRIPT}</script>`;
     total = shown.length;
     content = shown.length ? `<div class="grid">${shown.map(card).join("\n")}</div>` : `<p class="empty">보여 줄 공고가 없어요.</p>`;
   }

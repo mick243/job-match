@@ -1,5 +1,5 @@
 // 화면과 기록 요청을 처리한다. 내 PC에서는 127.0.0.1 만, 배포하면 비밀번호를 요구한다.
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
@@ -7,9 +7,11 @@ import { fileURLToPath } from "node:url";
 import { renderCalendar, toMonth } from "./calendar.ts";
 import { STATUSES, withApplication, type Application, type Status } from "./applications.ts";
 import { withFeedback, type Feedback } from "./feedback.ts";
-import { renderPage, toView, viewQuery } from "./page.ts";
+import { renderPage, SCRIPT, toView, viewQuery } from "./page.ts";
 import { fileStore, remoteStore, type Store } from "./store.ts";
 import type { Job, Profile } from "./types.ts";
+
+const SCRIPT_HASH = createHash("sha256").update(SCRIPT).digest("base64");
 
 export interface Options {
   store: Store;
@@ -44,7 +46,7 @@ export function createHandler({ store, profile, password }: Options) {
     const reply = (status: number, body: string, type = "text/plain", headers: Record<string, string> = {}) => {
       res.writeHead(status, {
         "content-type": `${type}; charset=utf-8`,
-        "content-security-policy": "default-src 'none'; img-src https:; style-src 'unsafe-inline'; form-action 'self'",
+        "content-security-policy": `default-src 'none'; img-src https:; style-src 'unsafe-inline'; script-src 'sha256-${SCRIPT_HASH}'; form-action 'self'`,
         "cache-control": "no-store",
         "x-robots-tag": "noindex, nofollow",
         ...headers,
