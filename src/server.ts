@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderCalendar, toMonth } from "./calendar.ts";
 import { STATUSES, withApplication, type Application, type Status } from "./applications.ts";
 import { withFeedback, type Feedback } from "./feedback.ts";
 import { renderPage, toView, viewQuery } from "./page.ts";
@@ -62,6 +63,13 @@ export function createHandler({ store, profile, password }: Options) {
       const origin = req.headers.origin;
       const url = new URL(req.url ?? "/", "http://localhost");
 
+      if (req.method === "GET" && url.pathname === "/calendar") {
+        const [jobs, feedback, applications] = await Promise.all([
+          store.read<Job>("jobs"), store.read<Feedback>("feedback"), store.read<Application>("applications"),
+        ]);
+        const now = new Date();
+        return reply(200, renderCalendar({ jobs, feedback, applications }, profile(), now, toMonth(url.searchParams.get("month"), now)), "text/html");
+      }
       if (req.method === "GET" && url.pathname === "/") {
         const [jobs, feedback, applications] = await Promise.all([
           store.read<Job>("jobs"), store.read<Feedback>("feedback"), store.read<Application>("applications"),

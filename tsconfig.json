@@ -11,5 +11,5 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true
   },
-  "include": ["src", "tests", "api/index.d.ts"]
+  "include": ["src", "tests", "api/index.d.ts", "api/collect.d.ts"]
 }

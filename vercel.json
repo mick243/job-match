@@ -5,6 +5,10 @@
   "functions": {
     "api/index.js": {
       "includeFiles": "{dist,config,schemas}/**"
+    },
+    "api/collect.js": {
+      "includeFiles": "{dist,config,schemas}/**",
+      "maxDuration": 300
     }
   },
   "rewrites": [
@@ -13,5 +17,14 @@
       "destination": "/api/index"
     }
   ],
-  "buildCommand": "npm run build"
+  "buildCommand": "npm run build",
+  "regions": [
+    "icn1"
+  ],
+  "crons": [
+    {
+      "path": "/api/collect",
+      "schedule": "0 1 * * *"
+    }
+  ]
 }

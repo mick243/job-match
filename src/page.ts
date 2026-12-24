@@ -46,8 +46,8 @@ const HEADINGS: Record<Tab, string> = {
 const SOURCES: Record<Job["source"], string> = { saramin: "사람인", wanted: "원티드", jobkorea: "잡코리아", inthiswork: "인디스워크" };
 
 const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escape = (text: string) => text.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
-const link = (url: string) => (/^https?:\/\//i.test(url) ? escape(url) : "#");
+export const escape = (text: string) => text.replace(/[&<>"']/g, (char) => ESCAPES[char]!);
+export const link = (url: string) => (/^https?:\/\//i.test(url) ? escape(url) : "#");
 
 /** 한 줄로 이어진 글도 글머리표·번호에서 나눈다. */
 export const toItems = (text: string) =>
@@ -56,13 +56,17 @@ export const toItems = (text: string) =>
     .map((item) => item.replace(/^[\s•■▪●ㆍ✔✅▶◆\-–·*:]+|^\d{1,2}[.)]\s*/g, "").trim())
     .filter(Boolean);
 
-const STYLE = `
+export const STYLE = `
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: #171719; font: 15px/1.5 Pretendard, "Segoe UI", "Malgun Gothic", sans-serif; }
 a { color: inherit; text-decoration: none; }
 header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #e8e8ea; }
 nav, main { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
-nav { display: flex; align-items: center; gap: 24px; height: 64px; overflow-x: auto; white-space: nowrap; }
+nav { display: flex; align-items: center; gap: 24px; height: 64px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; white-space: nowrap; }
+nav::-webkit-scrollbar { display: none; }
+.title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 40px 0 4px; }
+.title h1 { margin: 0; }
+.button { flex: none; background: #171719; color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; }
 .brand { font-size: 22px; font-weight: 800; letter-spacing: -.5px; }
 .brand b { color: #3366ff; }
 nav a.tab { font-weight: 600; color: #6b6d72; padding: 20px 0; border-bottom: 2px solid transparent; }
@@ -260,7 +264,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
 <header><nav><a class="brand" href="/">job<b>match</b></a>${TABS.map((name) =>
     `<a class="tab" href="/?tab=${name}"${name === tab ? ' aria-current="page"' : ""}>${TAB_NAMES[name]}<span>${counts[name]}</span></a>`).join("")}</nav></header>
 <main>
-<h1>${HEADINGS[tab]}</h1>
+<div class="title"><h1>${HEADINGS[tab]}</h1><a class="button" href="/calendar">캘린더</a></div>
 <p class="sub">신입 ~ ${profile.minYearsBelow}년 미만 · ${escape(profile.locations.join(", "))}</p>
 ${search}
 ${content}
