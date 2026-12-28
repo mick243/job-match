@@ -92,16 +92,16 @@ describe("목록 화면", () => {
   it("경력 필터는 요구 최소 연차로 나누고, 연차 미표기 경력은 전체에서만 보인다", () => {
     const make = (id: string, type: "new" | "career", min: number) =>
       ({ ...jobs[0]!, id, title: `Node.js ${id}`, experience: { type, min, max: 0 } });
-    const list: Job[] = [make("a:new", "new", 0), make("a:one", "career", 1), make("a:two", "career", 2), make("a:five", "career", 5), make("a:none", "career", 0)];
+    const list: Job[] = [make("a:new", "new", 0), make("a:one", "career", 1), make("a:two", "career", 2), make("a:three", "career", 3), make("a:four", "career", 4), make("a:none", "career", 0)];
     const shown = (query: string) => {
-      const html = renderPage({ jobs: list }, { ...profile, minYearsBelow: 6 }, new Date("2026-12-23T00:00:00Z"), toView(new URLSearchParams(query)));
+      const html = renderPage({ jobs: list }, { ...profile, minYearsBelow: 4 }, new Date("2026-12-23T00:00:00Z"), toView(new URLSearchParams(query)));
       return list.map((job) => job.id).filter((id) => html.includes(`Node.js ${id}</h2>`));
     };
     expect(shown("")).toHaveLength(5);
+    expect(shown("")).not.toContain("a:four");
     expect(shown("career=1").sort()).toEqual(["a:new", "a:one"]);
-    expect(shown("career=2")).toEqual(["a:two"]);
-    expect(shown("career=5")).toEqual(["a:five"]);
-    expect(shown("career=9")).toHaveLength(5);
+    expect(shown("career=2").sort()).toEqual(["a:three", "a:two"]);
+    expect(shown("career=5")).toHaveLength(5);
   });
 
   it("화면의 스크립트만 해시로 허용한다", async () => {
