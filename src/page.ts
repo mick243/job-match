@@ -16,14 +16,14 @@ export interface View {
 }
 
 /** 요구 최소 연차로 나눈다. */
-const CAREERS = { "1": "신입~경력 1년", "2": "경력 2년", "3": "경력 3년", "4": "경력 4년", "5": "경력 5년" } as const;
+const CAREERS = { "1": "신입~경력 1년", "2": "경력 2~3년" } as const;
 type CareerFilter = keyof typeof CAREERS;
 
 /** 연차를 적지 않은 경력 공고는 어느 칸에도 넣지 않는다(전체에서만 보임). */
 function careerOf(job: Job): string {
   const years = requiredMin(job);
   if (years === 0 && job.experience.type === "career") return "";
-  return String(Math.max(years, 1));
+  return years <= 1 ? "1" : years <= 3 ? "2" : "";
 }
 
 /** 주소의 값을 믿지 않고 정해진 값만 받는다. */
