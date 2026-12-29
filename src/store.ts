@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { join } from "node:path";
 import { validate } from "./validate.ts";
 
-export type Name = "jobs" | "feedback" | "applications";
+export type Name = "jobs" | "feedback" | "applications" | "skipped";
 
 export interface Store {
   read<T>(name: Name): Promise<T[]>;

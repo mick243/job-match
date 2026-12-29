@@ -115,6 +115,11 @@
         "type": "string",
         "maxLength": 300
       },
+      "score": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      },
       "matchedIn": {
         "type": "array",
         "items": {

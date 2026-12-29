@@ -15,7 +15,7 @@ async function call(env: NodeJS.ProcessEnv, authorization?: string) {
   let runs = 0;
   const run = (async () => {
     runs++;
-    return { list: [], failed: [], total: 4, newIds: new Set<string>() };
+    return { list: [], skipped: [], failed: [], total: 4, newIds: new Set<string>() };
   }) as typeof collectJobs;
   const server = createServer(createCron(env, run));
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -46,6 +46,26 @@ describe("예약 수집", () => {
     expect(result.failed).toHaveLength(4);
     expect(asked).toHaveLength(4);
     expect(logs.join()).toContain("거절");
+  });
+
+  it("요구 연차가 넘는 공고는 저장하지 않고, 다음에도 읽지 않는다", async () => {
+    const old = { id: "wanted:123", source: "wanted" as const, title: "개발자 7년 이상", company: "a", location: "서울",
+      experience: { type: "career" as const, min: 7, max: 0 }, jobNames: [], keywords: [], deadline: null,
+      url: "https://www.wanted.co.kr/wd/123", collectedAt: "2026-12-28T00:00:00.000Z", body: "text" as const,
+      image: null, requirement: "", matchedIn: [] };
+    const asked: string[] = [];
+    const run = (previous: (typeof old)[], skipped: { id: string; at: string }[]) => collectJobs({
+      previous, skipped, profile, sources, log: () => {}, now: new Date("2026-12-29T00:00:00Z"), wait: async () => {},
+      request: async (url) => {
+        asked.push(url);
+        return new Response(url.includes("wdlist") ? '<a href="/wd/123">x</a>' : "[]");
+      },
+    });
+    const first = await run([old], []);
+    expect(first.list).toEqual([]);
+    expect(first.skipped).toEqual([{ id: "wanted:123", at: "2026-12-29T00:00:00.000Z" }]);
+    await run([], first.skipped);
+    expect(asked.some((url) => url.includes("/wd/123"))).toBe(false);
   });
 
   it("시간이 다 되면 남은 공고를 읽지 않는다", async () => {

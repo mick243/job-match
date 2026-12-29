@@ -1,7 +1,7 @@
 import { STATUSES, type Application, type Status } from "./applications.ts";
 import type { Feedback } from "./feedback.ts";
 import { similarity } from "./similarity.ts";
-import { excludeReason, matchJobs, requiredMin, skillGap } from "./judge.ts";
+import { excludeReason, matchJobs, requiredMin, skillGap, tooSenior } from "./judge.ts";
 import { kstDate, mentions } from "./text.ts";
 import type { Job, Match, Profile } from "./types.ts";
 
@@ -202,7 +202,8 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
   const matches = matchJobs(jobs, profile, now);
   const verdicts = new Map(feedback.map((item) => [item.jobId, item.verdict]));
   const applied = new Map(applications.map((item) => [item.jobId, item.status]));
-  const excluded: { match: Match; reason: string }[] = jobs.flatMap((job) => {
+  // 연차가 넘는 공고는 수집하지 않으므로, 예전에 저장한 것도 보여 주지 않는다.
+  const excluded: { match: Match; reason: string }[] = jobs.filter((job) => !tooSenior(job, profile)).flatMap((job) => {
     const reason = excludeReason(job, profile, now);
     return reason ? [{ match: { jobId: job.id, group: "fit" as const, skills: [] }, reason }] : [];
   });
@@ -250,7 +251,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
   <a href="${url}" target="_blank" rel="noreferrer"><h2>${escape(job.title)}</h2></a>
   <div class="company">${escape(job.company)}</div>
   <div class="meta">${escape(job.location || "지역 미상")} · ${career(job)} · ${SOURCES[job.source]}</div>
-  <div class="chips">${similar.has(job.id) ? `<span class="chip score" title="${escape(similar.get(job.id)!.company)} 공고와 가장 비슷해요">유사도 ${similar.get(job.id)!.score}%</span>` : ""}${warn ? `<span class="chip warn">${escape(warn)}</span>` : ""}${match.skills.slice(0, 6).map((s) => `<span class="chip">${escape(s)}</span>`).join("")}</div>
+  <div class="chips">${job.score !== undefined ? `<span class="chip score">AI 유사도 ${job.score}%</span>` : ""}${similar.has(job.id) ? `<span class="chip score" title="${escape(similar.get(job.id)!.company)} 공고와 가장 비슷해요">유사도 ${similar.get(job.id)!.score}%</span>` : ""}${warn ? `<span class="chip warn">${escape(warn)}</span>` : ""}${match.skills.slice(0, 6).map((s) => `<span class="chip">${escape(s)}</span>`).join("")}</div>
   ${preview ? `<input type="checkbox" class="toggle" id="${toggle}"><label class="more" for="${toggle}">지원 자격 미리보기</label>` : ""}
   ${applyForm(job.id, applied.get(job.id), back)}
   </div>
@@ -294,7 +295,7 @@ export function renderPage({ jobs, feedback = [], applications = [] }: Data, pro
 <input type="hidden" name="tab" value="${tab}">
 ${view.q ? `<input type="hidden" name="q" value="${escape(view.q)}"><a class="chip" href="${escape(viewQuery({ ...view, q: "" }))}" aria-label="검색어 지우기">${escape(view.q)} ✕</a>` : ""}
 <select name="career" aria-label="경력">${option("", "모든 경력", view.career)}${Object.entries(CAREERS).map(([v, l]) => option(v, l, view.career)).join("")}</select>
-<select name="sort" aria-label="정렬">${tab === "excluded" ? option("match", "유사도 낮은 순", view.sort) + option("similar", "유사도 높은 순", view.sort) : option("match", "많이 겹치는 순", view.sort)}${option("deadline", "마감 빠른 순", view.sort)}${option("new", "최근 수집 순", view.sort)}</select>
+<select name="sort" aria-label="정렬">${tab === "excluded" ? option("match", "유사도 낮은 순", view.sort) + option("similar", "유사도 높은 순", view.sort) : option("match", "추천순", view.sort)}${option("deadline", "마감 빠른 순", view.sort)}${option("new", "최근 수집 순", view.sort)}</select>
 <noscript><button>적용</button></noscript>
 </form>
 <script>${SCRIPT}</script>`;

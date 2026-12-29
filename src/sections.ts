@@ -40,6 +40,10 @@ export function requiredYears(text: string): number {
   return years.length > 0 ? Math.min(...years) : 0;
 }
 
+const bodies = new WeakMap<Job, string>();
+/** 방금 분석한 공고의 본문. 저장하지 않고 AI 판단에만 쓴다. */
+export const bodyOf = (job: Job) => bodies.get(job) ?? "";
+
 export function analyze(job: Job, text: string, skills: string[] = [], given?: Sections): Job {
   const sections = given ?? splitSections(text);
   const mine = new Set(skills.map((skill) => skill.toLowerCase()));
@@ -49,5 +53,7 @@ export function analyze(job: Job, text: string, skills: string[] = [], given?: S
     .map((key) => SECTION_NAMES[key]);
   const { type, min } = job.experience;
   const experience = type === "career" && min === 0 ? { ...job.experience, min: requiredYears(sections.requirements) } : job.experience;
-  return { ...job, experience, keywords, matchedIn, requirement: sections.requirements.replace(/[^\S\n]+/g, " ").replace(/\s*\n\s*/g, "\n").slice(0, 300) };
+  const result = { ...job, experience, keywords, matchedIn, requirement: sections.requirements.replace(/[^\S\n]+/g, " ").replace(/\s*\n\s*/g, "\n").slice(0, 300) };
+  bodies.set(result, text);
+  return result;
 }
