@@ -8,7 +8,7 @@ import { validate } from "../src/validate.ts";
 const load = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
 const jobs: Job[] = load("../fixtures/jobs.json");
 const profile: Profile = {
-  roles: ["프론트엔드", "백엔드"], skills: ["React", "TypeScript", "Node.js", "Docker"],
+  roles: ["프론트엔드", "백엔드"], skills: ["React", "TypeScript", "Node.js", "Docker", "LLM", "Claude"],
   locations: ["서울", "경기"], careerYears: 0, minYearsBelow: 5, excludeKeywords: ["파견"],
 };
 const now = new Date("2026-12-23T00:00:00Z");
@@ -23,6 +23,8 @@ describe("판정", () => {
     ["시니어", { title: "Senior 프론트엔드" }, "시니어 공고"],
     ["겹치는 기술이 하나라도 있으면 남긴다", { title: "데이터 분석가", keywords: ["Java", "Docker"] }, null],
     ["제목이 내 직무면 남긴다", { title: "백엔드 개발자", keywords: ["Java"] }, null],
+    ["LLM만 겹치면 제목이 맞아도 뺀다", { title: "백엔드 개발자", keywords: ["LLM", "Claude"] }, "겹치는 기술이 AI뿐"],
+    ["AI 말고도 겹치면 남긴다", { keywords: ["LLM", "Docker"] }, null],
     ["겹치는 것이 없다", { title: "데이터 분석가", keywords: ["Java"] }, "이력서와 겹치는 내용 없음"],
     ["마감 지남", { deadline: "2026-12-22" }, "마감됨"],
     ["희망 지역 밖", { location: "부산" }, "희망 지역 밖"],

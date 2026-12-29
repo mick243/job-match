@@ -1,0 +1,12 @@
+{
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["id", "at"],
+    "properties": {
+      "id": { "type": "string" },
+      "at": { "type": "string", "format": "date-time" }
+    }
+  }
+}

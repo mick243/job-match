@@ -20,3 +20,12 @@ export async function apiFetch(url: string, fetchImpl: typeof fetch = fetch): Pr
   }
   return fetchImpl(target, { redirect: "error", signal: AbortSignal.timeout(15_000), headers: { "user-agent": USER_AGENT } });
 }
+
+/** AI 유사도 판단용(2026-12-29 사용자 허용). 메시지 주소 하나만 연다. SDK 의 fetch 로 넘겨 쓴다. */
+export async function aiFetch(input: string | URL | Request, init?: RequestInit, fetchImpl: typeof fetch = fetch): Promise<Response> {
+  const target = new URL(input instanceof Request ? input.url : input);
+  if (target.origin !== "https://api.anthropic.com" || target.pathname !== "/v1/messages") {
+    throw new Error(`허용되지 않은 주소: ${target.origin}${target.pathname}`);
+  }
+  return fetchImpl(input, { ...init, redirect: "error" });
+}

@@ -1,12 +1,13 @@
 // PC 에서 직접 수집하는 명령. 배포 저장소가 설정돼 있으면 거기 있는 공고에 이어서 모아 올린다.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createScorer } from "./ai.ts";
 import type { Application } from "./applications.ts";
 import { collectJobs, type Sources } from "./collector.ts";
 import { matchJobs } from "./judge.ts";
 import { buildMessage, notify } from "./notify.ts";
 import { fileStore, remoteStore } from "./store.ts";
-import type { Job, Profile } from "./types.ts";
+import type { Job, Profile, Skipped } from "./types.ts";
 import { validate } from "./validate.ts";
 
 const path = (file: string) => fileURLToPath(new URL(file, import.meta.url));
@@ -36,12 +37,15 @@ log("수집 시작");
 let previous = remote ? await remote.read<Job>("jobs") : [];
 if (previous.length === 0 && existsSync(path("../data/jobs.json"))) previous = load<Job[]>("../data/jobs.json");
 
-const { list, failed, newIds } = await collectJobs({
+const skippedStore = remote ?? fileStore(path("../data/"));
+const { list, skipped, failed, newIds } = await collectJobs({
   previous,
+  skipped: await skippedStore.read<Skipped>("skipped"),
   profile,
   sources: load<Sources>("../config/sources.json"),
   log,
   now,
+  score: createScorer(process.env.ANTHROPIC_API_KEY, profile, log),
   // 사이트 하나가 끝날 때마다 저장해 중간에 꺼져도 읽은 것은 남긴다.
   save: (jobs) => {
     check("jobs", jobs);
@@ -50,6 +54,7 @@ const { list, failed, newIds } = await collectJobs({
 });
 if (failed.length) process.exitCode = 1;
 
+await skippedStore.write("skipped", skipped);
 const matches = matchJobs(list, profile, now);
 check("matches", matches);
 save("../data/matches.json", matches);

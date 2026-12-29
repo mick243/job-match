@@ -29,6 +29,14 @@ export interface Job {
   requirement: string;
   /** 내 이력과 겹친 본문 항목 이름 */
   matchedIn: string[];
+  /** AI 가 매긴 유사도(0~100). 판단하지 않은 공고에는 없다 */
+  score?: number;
+}
+
+/** 읽었지만 저장하지 않기로 한 공고. 30일 동안 다시 읽지 않는다 */
+export interface Skipped {
+  id: string;
+  at: string;
 }
 
 export type Group = "fit" | "image" | "check";

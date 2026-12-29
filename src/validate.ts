@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import Ajv from "ajv";
 import addFormats from "ajv-formats";
 
-export type SchemaName = "profile" | "jobs" | "matches" | "feedback" | "applications";
+export type SchemaName = "profile" | "jobs" | "matches" | "feedback" | "applications" | "skipped";
 
 const ajv = new Ajv({ allErrors: true });
 addFormats(ajv);
